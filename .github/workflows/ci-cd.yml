@@ -1,0 +1,47 @@
+name: CI/CD Pipeline
+
+# 1. Триггеры: workflow запускается при пуше в main/master и при создании Pull Request
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    # Используем последнюю версию Ubuntu от GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+      # 2. Клонируем код из репозитория
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 3. Устанавливаем Java 17 и включаем встроенное кэширование Maven
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'maven'   # <-- Кэширование зависимостей Maven
+
+      # 4. Сборка и тестирование (verify запускает тесты)
+      - name: Build and test with Maven
+        run: mvn -B clean verify
+
+      # 5. Готовим артефакт: копируем собранный jar в отдельную папку
+      - name: Prepare artifact
+        run: |
+          mkdir -p staging
+          cp target/*.jar staging/
+
+      # 6. Сохраняем артефакт, чтобы его можно было скачать со страницы workflow
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: finance-app-jar
+          path: staging/*.jar
+
+      # 7. (Опционально) Шаг «деплоя» — просто выводим сообщение об успехе
+      - name: Deploy (simulated)
+        run: echo "Артефакт finance-app успешно собран и готов к использованию."
